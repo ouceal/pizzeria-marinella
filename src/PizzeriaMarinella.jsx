@@ -450,28 +450,147 @@ function AboutStrip() {
    MENU / ORDERING VIEW  (mit Suche + Nummern)
    ============================================================ */
 function MenuRow({ item, inCart, onAdd }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const isPizza = item.cat === "pizzen";
+  const isNudelgerichte = item.cat === "pasta" && item.nr >= 121 && item.nr <= 153;
+  const isSalat = item.cat === "salate" && item.nr >= 360 && item.nr <= 378;
+
+  const handleAddClick = () => {
+    if (isPizza || isNudelgerichte || isSalat) {
+      setPickerOpen((prev) => !prev);
+      return;
+    }
+    onAdd(item);
+  };
+
+  const selectSize = (size) => {
+    const sizeLabel = size === "28" ? "Ø 28 cm" : "Ø 24 cm";
+    const price = size === "28" ? item.price : item.price - 1;
+    const cartItem = {
+      ...item,
+      id: `${item.id}-${size}`,
+      name: `${item.name} (${sizeLabel})`,
+      price,
+      baseId: item.id,
+      size: sizeLabel,
+    };
+    onAdd(cartItem);
+    setPickerOpen(false);
+  };
+
+  const selectPastaType = (type) => {
+    const cartItem = {
+      ...item,
+      id: `${item.id}-${type}`,
+      name: `${item.name} (${type})`,
+      baseId: item.id,
+      pastaType: type,
+    };
+    onAdd(cartItem);
+    setPickerOpen(false);
+  };
+
+  const selectDressing = (dressing) => {
+    const cartItem = {
+      ...item,
+      id: `${item.id}-${dressing}`,
+      name: `${item.name} (${dressing})`,
+      baseId: item.id,
+      dressing,
+    };
+    onAdd(cartItem);
+    setPickerOpen(false);
+  };
+
   return (
-    <div className="flex items-start gap-4">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-2">
-          <span style={{ ...F_MONO, color: C.inkSoft }} className="text-xs shrink-0">{item.nr}.</span>
-          <span style={{ ...F_BODY, color: C.ink, fontWeight: 600 }} className="text-base shrink-0">{item.name}</span>
-          {item.neu && (
-            <span style={{ ...F_MONO, backgroundColor: C.tomato, color: "white" }} className="text-[9px] px-1.5 py-0.5 rounded uppercase shrink-0">Neu</span>
-          )}
-          <span className="flex-1 border-b border-dotted translate-y-[-4px]" style={{ borderColor: C.inkSoft }} />
-          <span style={{ ...F_MONO, color: C.tomato, fontWeight: 700 }} className="text-sm shrink-0">{fmt(item.price)}</span>
+    <div>
+      <div className="flex items-start gap-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2">
+            <span style={{ ...F_MONO, color: C.inkSoft }} className="text-xs shrink-0">{item.nr}.</span>
+            <span style={{ ...F_BODY, color: C.ink, fontWeight: 600 }} className="text-base shrink-0">{item.name}</span>
+            {item.neu && (
+              <span style={{ ...F_MONO, backgroundColor: C.tomato, color: "white" }} className="text-[9px] px-1.5 py-0.5 rounded uppercase shrink-0">Neu</span>
+            )}
+            <span className="flex-1 border-b border-dotted translate-y-[-4px]" style={{ borderColor: C.inkSoft }} />
+            <span style={{ ...F_MONO, color: C.tomato, fontWeight: 700 }} className="text-sm shrink-0">{fmt(item.price)}</span>
+          </div>
+          {item.desc && <div style={{ ...F_BODY, color: C.inkSoft }} className="text-sm mt-1 pl-6">{item.desc}</div>}
         </div>
-        {item.desc && <div style={{ ...F_BODY, color: C.inkSoft }} className="text-sm mt-1 pl-6">{item.desc}</div>}
+        <button
+          onClick={handleAddClick}
+          aria-label={`${item.name} in den Warenkorb`}
+          style={{ backgroundColor: inCart ? C.basil : C.tomato }}
+          className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-white hover:opacity-90 transition-opacity mt-0.5"
+        >
+          {inCart ? <Check size={16} /> : <Plus size={16} />}
+        </button>
       </div>
-      <button
-        onClick={() => onAdd(item)}
-        aria-label={`${item.name} in den Warenkorb`}
-        style={{ backgroundColor: inCart ? C.basil : C.tomato }}
-        className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-white hover:opacity-90 transition-opacity mt-0.5"
-      >
-        {inCart ? <Check size={16} /> : <Plus size={16} />}
-      </button>
+      {pickerOpen && isPizza && (
+        <div className="mt-3 rounded-2xl p-3" style={{ backgroundColor: C.paper, border: `1px solid ${C.line}` }}>
+          <div style={{ ...F_MONO, color: C.ink, fontWeight: 700 }} className="text-[11px] uppercase mb-2">Größe wählen</div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              onClick={() => selectSize("28")}
+              className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+              style={{ backgroundColor: C.tomato }}
+            >
+              Groß Ø 28 cm
+            </button>
+            <button
+              onClick={() => selectSize("24")}
+              className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+              style={{ backgroundColor: C.tomato }}
+            >
+              Klein Ø 24 cm (−1 €)
+            </button>
+          </div>
+        </div>
+      )}
+      {pickerOpen && isNudelgerichte && (
+        <div className="mt-3 rounded-2xl p-3" style={{ backgroundColor: C.paper, border: `1px solid ${C.line}` }}>
+          <div style={{ ...F_MONO, color: C.ink, fontWeight: 700 }} className="text-[11px] uppercase mb-2">Nudelart wählen</div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {[
+              "Maccaroni",
+              "Spaghetti",
+              "Tortellini",
+              "Tagliatelle",
+            ].map((type) => (
+              <button
+                key={type}
+                onClick={() => selectPastaType(type)}
+                className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+                style={{ backgroundColor: C.tomato }}
+              >
+                {type}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {pickerOpen && isSalat && (
+        <div className="mt-3 rounded-2xl p-3" style={{ backgroundColor: C.paper, border: `1px solid ${C.line}` }}>
+          <div style={{ ...F_MONO, color: C.ink, fontWeight: 700 }} className="text-[11px] uppercase mb-2">Dressing wählen</div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {[
+              "Joghurtsauce",
+              "Cocktailsauce",
+              "Honig-Balsamicoessig",
+              "Olivenöl/Essig",
+            ].map((dressing) => (
+              <button
+                key={dressing}
+                onClick={() => selectDressing(dressing)}
+                className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+                style={{ backgroundColor: C.tomato }}
+              >
+                {dressing}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -554,7 +673,7 @@ function MenuView({ cart, addToCart }) {
         <div className="rounded-2xl p-7 sm:p-10" style={{ backgroundColor: "white", border: `1px solid ${C.line}`, boxShadow: "0 10px 30px rgba(42,31,26,0.07)" }}>
           {!searching && (() => {
             const cat = CATEGORIES.find((c) => c.id === activeCat);
-            if (!cat || !cat.intro) return null;
+            if (!cat || !cat.intro || cat.id === "pizzen") return null;
             const intros = Array.isArray(cat.intro) ? cat.intro : [{ text: cat.intro }];
             return (
               <div className="mb-7 pb-6 border-b" style={{ borderColor: C.line }}>
@@ -579,18 +698,20 @@ function MenuView({ cart, addToCart }) {
               Nichts gefunden. Versuch einen anderen Begriff.
             </div>
           ) : (
-            <div className="grid sm:grid-cols-2 gap-x-12 gap-y-7">
-              {results.map((item) => (
-                <MenuRow key={item.id} item={item} inCart={!!cart.find((c) => c.id === item.id)} onAdd={addToCart} />
-              ))}
-            </div>
-          )}
-
-          {/* Hinweis nur bei Pizzen */}
-          {!searching && activeCat === "pizzen" && (
-            <div style={{ ...F_BODY, color: C.inkSoft, borderColor: C.line }} className="text-xs mt-8 pt-6 border-t">
-              Jede weitere Zutat: 1,50 – 3,00 €.
-            </div>
+            <>
+              {!searching && activeCat === "pizzen" && (
+                <div style={{ ...F_BODY, color: C.inkSoft, borderColor: C.line }} className="text-sm mb-8 pb-6 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <span style={{ color: C.tomato, fontWeight: 600 }}>Alle Pizzen mit Tomatensauce und Käse.</span>
+                  <span>Ø 28 cm · kleine Pizzen Ø 24 cm (−1 €) · jede weitere Zutat 1,50–3,00 €</span>
+                </div>
+              )}
+              <div className="grid sm:grid-cols-2 gap-x-12 gap-y-7">
+                {results.map((item) => {
+                  const inCart = cart.some((c) => c.baseId === item.id);
+                  return <MenuRow key={item.id} item={item} inCart={inCart} onAdd={addToCart} />;
+                })}
+              </div>
+            </>
           )}
         </div>
 
@@ -1242,10 +1363,11 @@ export default function PizzeriaMarinella() {
   }, [cartOpen, checkoutOpen]);
 
   const addToCart = (item) => {
+    const cartItem = { ...item, baseId: item.baseId || item.id };
     setCart((prev) => {
-      const found = prev.find((c) => c.id === item.id);
-      if (found) return prev.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c));
-      return [...prev, { ...item, qty: 1 }];
+      const found = prev.find((c) => c.id === cartItem.id);
+      if (found) return prev.map((c) => (c.id === cartItem.id ? { ...c, qty: c.qty + 1 } : c));
+      return [...prev, { ...cartItem, qty: 1 }];
     });
     setCartOpen(true);
   };

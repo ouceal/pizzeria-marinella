@@ -4,6 +4,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 const EMPFAENGER = [
   "yjc866503e19c2@print.epsonconnect.com",
+  "info@pizzeria-marinella.de"
 ];
 
 const fmt = (n) => n.toFixed(2).replace(".", ",") + " €";
