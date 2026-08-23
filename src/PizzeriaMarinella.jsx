@@ -449,14 +449,18 @@ function AboutStrip() {
 /* ============================================================
    MENU / ORDERING VIEW  (mit Suche + Nummern)
    ============================================================ */
+const SCHNITZEL_NRS = [245, 246, 247, 248, 249, 250, 253, 254];
+
 function MenuRow({ item, inCart, onAdd }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const isPizza = item.cat === "pizzen";
   const isNudelgerichte = item.cat === "pasta" && item.nr >= 121 && item.nr <= 153;
   const isSalat = item.cat === "salate" && item.nr >= 360 && item.nr <= 378;
+  const isPizzabroetchen = item.cat === "broetchen" && item.nr === 101;
+  const isSchnitzel = item.cat === "burger" && SCHNITZEL_NRS.includes(item.nr);
 
   const handleAddClick = () => {
-    if (isPizza || isNudelgerichte || isSalat) {
+    if (isPizza || isNudelgerichte || isSalat || isPizzabroetchen || isSchnitzel) {
       setPickerOpen((prev) => !prev);
       return;
     }
@@ -497,6 +501,30 @@ function MenuRow({ item, inCart, onAdd }) {
       name: `${item.name} (${dressing})`,
       baseId: item.id,
       dressing,
+    };
+    onAdd(cartItem);
+    setPickerOpen(false);
+  };
+
+  const selectDip = (dip) => {
+    const cartItem = {
+      ...item,
+      id: `${item.id}-${dip}`,
+      name: `${item.name} (${dip})`,
+      baseId: item.id,
+      dip,
+    };
+    onAdd(cartItem);
+    setPickerOpen(false);
+  };
+
+  const selectBeilage = (beilage) => {
+    const cartItem = {
+      ...item,
+      id: `${item.id}-${beilage}`,
+      name: `${item.name} (${beilage})`,
+      baseId: item.id,
+      beilage,
     };
     onAdd(cartItem);
     setPickerOpen(false);
@@ -586,6 +614,47 @@ function MenuRow({ item, inCart, onAdd }) {
                 style={{ backgroundColor: C.tomato }}
               >
                 {dressing}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {pickerOpen && isPizzabroetchen && (
+        <div className="mt-3 rounded-2xl p-3" style={{ backgroundColor: C.paper, border: `1px solid ${C.line}` }}>
+          <div style={{ ...F_MONO, color: C.ink, fontWeight: 700 }} className="text-[11px] uppercase mb-2">Dip wählen</div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {[
+              "Kräuterbutter",
+              "Aioli",
+            ].map((dip) => (
+              <button
+                key={dip}
+                onClick={() => selectDip(dip)}
+                className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+                style={{ backgroundColor: C.tomato }}
+              >
+                {dip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {pickerOpen && isSchnitzel && (
+        <div className="mt-3 rounded-2xl p-3" style={{ backgroundColor: C.paper, border: `1px solid ${C.line}` }}>
+          <div style={{ ...F_MONO, color: C.ink, fontWeight: 700 }} className="text-[11px] uppercase mb-2">Beilage wählen</div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {[
+              "Pommes-Frites",
+              "Bratkartoffeln",
+              "Kroketten",
+            ].map((beilage) => (
+              <button
+                key={beilage}
+                onClick={() => selectBeilage(beilage)}
+                className="rounded-lg py-2 px-3 text-sm font-semibold text-white"
+                style={{ backgroundColor: C.tomato }}
+              >
+                {beilage}
               </button>
             ))}
           </div>
