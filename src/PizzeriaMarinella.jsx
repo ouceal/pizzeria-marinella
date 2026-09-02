@@ -6,6 +6,11 @@ import {
   Truck, Store, IceCream2, Flame, Search,
 } from "lucide-react";
 
+/* Online-Bestellungen & Reservierungen vorübergehend deaktiviert
+   (Restaurant nimmt noch keine Online-Bestellungen entgegen).
+   Zum Reaktivieren: BESTELLUNG_AKTIV auf true setzen. */
+const BESTELLUNG_AKTIV = false;
+
 /* ============================================================
    DESIGN TOKENS — "La Carta" (helle italienische Menükarte)
    ============================================================ */
@@ -883,6 +888,7 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
+    if (!BESTELLUNG_AKTIV) return;
     setError("");
 
    if (payment === "cash") {
@@ -932,7 +938,19 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
             <X size={16} color={C.ink} />
           </button>
 
-          {!done ? (
+          {!BESTELLUNG_AKTIV ? (
+            <>
+              <div style={{ ...F_DISPLAY, color: C.ink }} className="text-2xl mb-6">Bestellung abschließen</div>
+              <BestellungNotice
+                lines={[
+                  "Online-Bestellungen sind momentan noch nicht verfügbar.",
+                  "Unsere Speisekarte kannst du schon durchstöbern —",
+                  "Bestellungen nehmen wir in Kürze entgegen.",
+                  "Für Bestellungen ruf uns gerne direkt an:",
+                ]}
+              />
+            </>
+          ) : !done ? (
             <>
               <div style={{ ...F_DISPLAY, color: C.ink }} className="text-2xl mb-6">Bestellung abschließen</div>
 
@@ -1057,6 +1075,39 @@ function Field({ label, ...props }) {
 }
 
 /* ============================================================
+   "NICHT VERFÜGBAR" NOTICE — ersetzt Formulare, solange
+   BESTELLUNG_AKTIV false ist.
+   ============================================================ */
+function BestellungNotice({ lines }) {
+  return (
+    <div
+      className="flex flex-col items-center text-center gap-5 py-14 px-6 rounded-lg"
+      style={{ backgroundColor: "white", border: `1px solid ${C.line}` }}
+    >
+      <div
+        className="w-14 h-14 rounded-full flex items-center justify-center"
+        style={{ backgroundColor: "#FDF1E7", border: `2px solid ${C.tomato}` }}
+      >
+        <Clock size={24} color={C.tomato} />
+      </div>
+      <p style={{ ...F_BODY, color: C.ink }} className="text-sm leading-relaxed max-w-sm">
+        {lines.map((line, i) => (
+          <span key={i} className="block">{line}</span>
+        ))}
+      </p>
+      <a
+        href="tel:+4921612954536"
+        style={{ ...F_BODY, color: C.tomato, fontWeight: 700 }}
+        className="text-base inline-flex items-center gap-2 hover:underline"
+      >
+        <Phone size={16} />
+        02161 2954536
+      </a>
+    </div>
+  );
+}
+
+/* ============================================================
    RESERVATION VIEW
    ============================================================ */
 function ReservationView() {
@@ -1068,6 +1119,7 @@ function ReservationView() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!BESTELLUNG_AKTIV) return;
     setError("");
     setLoading(true);
     try {
@@ -1095,7 +1147,14 @@ function ReservationView() {
           </p>
         </div>
 
-        {!done ? (
+        {!BESTELLUNG_AKTIV ? (
+          <BestellungNotice
+            lines={[
+              "Reservierungen sind momentan noch nicht online verfügbar.",
+              "Ruf uns gerne an:",
+            ]}
+          />
+        ) : !done ? (
           <form onSubmit={submit} className="grid sm:grid-cols-2 gap-5 p-7 sm:p-9 rounded-2xl" style={{ backgroundColor: "white", border: `1px solid ${C.line}`, boxShadow: "0 10px 30px rgba(42,31,26,0.07)" }}>
             <Field label="Name" value={form.name} onChange={set("name")} required />
             <Field label="Telefon" value={form.phone} onChange={set("phone")} type="tel" required />
