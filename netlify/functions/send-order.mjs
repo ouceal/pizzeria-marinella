@@ -1,7 +1,5 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const EMPFAENGER = [
   "yjc866503e19c2@print.epsonconnect.com",
   "info@pizzeria-marinella.de"
@@ -15,6 +13,7 @@ export const handler = async (event) => {
   }
 
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const data = JSON.parse(event.body);
     const zeit = new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
 
@@ -65,16 +64,18 @@ Eingegangen: ${zeit}
 ================================`.trim();
     }
 
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: "Bestellung <bestellung@info.pizzeria-marinella.de>",
       to: EMPFAENGER,
       replyTo: data.form?.email,
       subject,
       text,
     });
+    if (error) throw new Error(error.message || JSON.stringify(error));
 
     return { statusCode: 200, body: JSON.stringify({ ok: true }) };
   } catch (err) {
+    console.error("send-order failed:", err);
     return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
   }
 };

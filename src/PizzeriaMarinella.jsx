@@ -6,11 +6,6 @@ import {
   Truck, Store, IceCream2, Flame, Search,
 } from "lucide-react";
 
-/* Online-Bestellungen & Reservierungen vorübergehend deaktiviert
-   (Restaurant nimmt noch keine Online-Bestellungen entgegen).
-   Zum Reaktivieren: BESTELLUNG_AKTIV auf true setzen. */
-const BESTELLUNG_AKTIV = false;
-
 /* ============================================================
    DESIGN TOKENS — "La Carta" (helle italienische Menükarte)
    ============================================================ */
@@ -868,7 +863,7 @@ function CartDrawer({ open, onClose, cart, updateQty, subtotal, onCheckout }) {
    CHECKOUT MODAL
    ============================================================ */
 /* Kartenzahlung vorübergehend deaktiviert (bis Steuernummer / Stripe live).
-   Zum Reaktivieren: KARTE_AKTIV auf true setzen. */
+   Zum Reaktivieren: KARTE_AKTIV auf true setzen — Stripe-Code bleibt intakt. */
 const KARTE_AKTIV = false;
 
 function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
@@ -888,10 +883,9 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
-    if (!BESTELLUNG_AKTIV) return;
     setError("");
 
-   if (payment === "cash") {
+   if (!KARTE_AKTIV || payment === "cash") {
       setLoading(true);
       try {
         const res = await fetch("/.netlify/functions/send-order", {
@@ -902,15 +896,21 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
             cart, form, orderType, subtotal, discount, deliveryFee, total,
           }),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          const bodyText = await res.text().catch(() => "");
+          console.error("send-order failed:", res.status, bodyText);
+          throw new Error(bodyText || `HTTP ${res.status}`);
+        }
         setDone(true);
-      } catch {
+      } catch (err) {
+        console.error("Bestellung konnte nicht gesendet werden:", err);
         setError("Bestellung konnte nicht gesendet werden. Bitte ruf uns an: 02161 2954536");
       }
       setLoading(false);
       return;
     }
 
+    /* Stripe-Kartenzahlung — nur erreichbar wenn KARTE_AKTIV true ist. */
     setLoading(true);
     try {
       const res = await fetch("/.netlify/functions/create-checkout", {
@@ -938,19 +938,7 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
             <X size={16} color={C.ink} />
           </button>
 
-          {!BESTELLUNG_AKTIV ? (
-            <>
-              <div style={{ ...F_DISPLAY, color: C.ink }} className="text-2xl mb-6">Bestellung abschließen</div>
-              <BestellungNotice
-                lines={[
-                  "Online-Bestellungen sind momentan noch nicht verfügbar.",
-                  "Unsere Speisekarte kannst du schon durchstöbern —",
-                  "Bestellungen nehmen wir in Kürze entgegen.",
-                  "Für Bestellungen ruf uns gerne direkt an:",
-                ]}
-              />
-            </>
-          ) : !done ? (
+          {!done ? (
             <>
               <div style={{ ...F_DISPLAY, color: C.ink }} className="text-2xl mb-6">Bestellung abschließen</div>
 
@@ -971,12 +959,6 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
 
                 <div>
                   <label style={{ ...F_MONO, color: C.inkSoft, letterSpacing: "0.1em" }} className="text-xs uppercase block mb-2">Zahlungsart</label>
-                  {!KARTE_AKTIV && (
-                    <div style={{ ...F_BODY, color: C.inkSoft, backgroundColor: "#FDF1E7", border: `1px dashed ${C.crust}` }} className="text-xs p-3 rounded-lg mb-3 flex items-center gap-2">
-                      <CreditCard size={14} color={C.crust} />
-                      <span>Kartenzahlung folgt in Kürze — aktuell nur Barzahlung möglich.</span>
-                    </div>
-                  )}
                   <div className="flex flex-col gap-3">
                     <button type="button" onClick={() => setPayment("cash")} style={{ backgroundColor: payment === "cash" ? "#FDF1E7" : "white", border: `2px solid ${payment === "cash" ? C.tomato : C.line}` }} className="w-full p-4 rounded-lg flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -988,18 +970,29 @@ function CheckoutModal({ open, onClose, cart, subtotal, onConfirm }) {
                       </div>
                       {payment === "cash" && <Check size={18} color={C.tomato} />}
                     </button>
-                    {KARTE_AKTIV && (
-                    <button type="button" onClick={() => setPayment("card")} style={{ backgroundColor: "white", border: `2px solid ${payment === "card" ? C.ink : C.line}` }} className="w-full p-4 rounded-lg flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => KARTE_AKTIV && setPayment("card")}
+                      disabled={!KARTE_AKTIV}
+                      style={{
+                        backgroundColor: KARTE_AKTIV ? "white" : C.linen,
+                        border: `2px solid ${payment === "card" ? C.ink : C.line}`,
+                        opacity: KARTE_AKTIV ? 1 : 0.6,
+                        cursor: KARTE_AKTIV ? "pointer" : "not-allowed",
+                      }}
+                      className="w-full p-4 rounded-lg flex items-center justify-between"
+                    >
                       <div className="flex items-center gap-3">
                         <CreditCard size={18} color={C.inkSoft} />
                         <div className="text-left">
                           <div style={{ ...F_BODY, color: C.ink, fontWeight: 700 }} className="text-sm">Kreditkarte / Online</div>
-                          <div style={{ ...F_BODY, color: C.inkSoft }} className="text-xs">Kein Rabatt</div>
+                          <div style={{ ...F_BODY, color: C.inkSoft }} className="text-xs">
+                            {KARTE_AKTIV ? "Kein Rabatt" : "Kartenzahlung folgt in Kürze"}
+                          </div>
                         </div>
                       </div>
                       {payment === "card" && <Check size={18} color={C.ink} />}
                     </button>
-                    )}
                   </div>
                 </div>
 
@@ -1075,39 +1068,6 @@ function Field({ label, ...props }) {
 }
 
 /* ============================================================
-   "NICHT VERFÜGBAR" NOTICE — ersetzt Formulare, solange
-   BESTELLUNG_AKTIV false ist.
-   ============================================================ */
-function BestellungNotice({ lines }) {
-  return (
-    <div
-      className="flex flex-col items-center text-center gap-5 py-14 px-6 rounded-lg"
-      style={{ backgroundColor: "white", border: `1px solid ${C.line}` }}
-    >
-      <div
-        className="w-14 h-14 rounded-full flex items-center justify-center"
-        style={{ backgroundColor: "#FDF1E7", border: `2px solid ${C.tomato}` }}
-      >
-        <Clock size={24} color={C.tomato} />
-      </div>
-      <p style={{ ...F_BODY, color: C.ink }} className="text-sm leading-relaxed max-w-sm">
-        {lines.map((line, i) => (
-          <span key={i} className="block">{line}</span>
-        ))}
-      </p>
-      <a
-        href="tel:+4921612954536"
-        style={{ ...F_BODY, color: C.tomato, fontWeight: 700 }}
-        className="text-base inline-flex items-center gap-2 hover:underline"
-      >
-        <Phone size={16} />
-        02161 2954536
-      </a>
-    </div>
-  );
-}
-
-/* ============================================================
    RESERVATION VIEW
    ============================================================ */
 function ReservationView() {
@@ -1119,7 +1079,6 @@ function ReservationView() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!BESTELLUNG_AKTIV) return;
     setError("");
     setLoading(true);
     try {
@@ -1147,14 +1106,7 @@ function ReservationView() {
           </p>
         </div>
 
-        {!BESTELLUNG_AKTIV ? (
-          <BestellungNotice
-            lines={[
-              "Reservierungen sind momentan noch nicht online verfügbar.",
-              "Ruf uns gerne an:",
-            ]}
-          />
-        ) : !done ? (
+        {!done ? (
           <form onSubmit={submit} className="grid sm:grid-cols-2 gap-5 p-7 sm:p-9 rounded-2xl" style={{ backgroundColor: "white", border: `1px solid ${C.line}`, boxShadow: "0 10px 30px rgba(42,31,26,0.07)" }}>
             <Field label="Name" value={form.name} onChange={set("name")} required />
             <Field label="Telefon" value={form.phone} onChange={set("phone")} type="tel" required />
